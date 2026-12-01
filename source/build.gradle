@@ -1,0 +1,131 @@
+buildscript {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle:2.3-SNAPSHOT'
+        classpath 'com.github.jengelman.gradle.plugins:shadow:2.0.4'
+    }
+}
+
+apply plugin: 'net.minecraftforge.gradle.forge'
+apply plugin: 'com.github.johnrengelman.shadow'
+
+version = '0.0.9'
+group = 'com.lemonclient'
+archivesBaseName = 'lemonclient'
+
+sourceCompatibility = 1.8
+targetCompatibility = 1.8
+
+minecraft {
+    version = '1.12.2-14.23.5.2838'
+    mappings = 'snapshot_20171003'
+    runDir = 'run'
+    makeObfSourceJar = false
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' }
+}
+
+configurations {
+    forgeUniversal
+    remapTool
+}
+
+dependencies {
+    forgeUniversal 'net.minecraftforge:forge:1.12.2-14.23.5.2838:universal'
+    compile 'org.spongepowered:mixin:0.7.11-SNAPSHOT'
+    remapTool 'org.ow2.asm:asm-debug-all:5.2'
+}
+
+def mcpSrg = fileTree(dir: "${gradle.gradleUserHomeDir}/caches/minecraft/de/oceanlabs/mcp", include: '**/1.12.2/srgs/mcp-srg.srg').files.iterator().next()
+
+def forgeBinJar = {
+    def found = fileTree(dir: "${projectDir}/.gradle/minecraft", include: 'forgeBin-*.jar').files
+    if (found.isEmpty()) {
+        throw new GradleException('forgeBin jar not found; run a ForgeGradle setup task once')
+    }
+    found.iterator().next()
+}()
+
+task srgMcJar(type: JavaExec, dependsOn: ['compileRemap']) {
+    classpath = files("$buildDir/remap-classes") + configurations.remapTool
+    main = 'Remap'
+    args '--strip', mcpSrg.absolutePath, forgeBinJar.absolutePath, "$buildDir/srg/minecraft_srg.jar"
+}
+
+def joinedSrg = {
+    def found = fileTree(dir: "${gradle.gradleUserHomeDir}/caches/minecraft", include: '**/mcp/1.12.2/joined.srg').files
+    if (found.isEmpty()) {
+        throw new GradleException('joined.srg not found, run setupDecompWorkspace once')
+    }
+    found.iterator().next()
+}()
+
+task compileRemap(type: JavaCompile) {
+    source = files('gradle/Remap.java')
+    destinationDir = file("$buildDir/remap-classes")
+    classpath = configurations.remapTool
+    sourceCompatibility = '1.8'
+    targetCompatibility = '1.8'
+}
+
+task remapForge(type: JavaExec, dependsOn: compileRemap) {
+    inputs.file(joinedSrg)
+    inputs.files(configurations.forgeUniversal)
+    outputs.file("$buildDir/forge-deobf.jar")
+    classpath = files("$buildDir/remap-classes") + configurations.remapTool
+    main = 'Remap'
+    args joinedSrg.absolutePath,
+            configurations.forgeUniversal.singleFile.absolutePath,
+            "$buildDir/forge-deobf.jar"
+}
+
+compileJava.dependsOn srgMcJar, remapForge
+
+afterEvaluate {
+    compileJava.classpath = files("$buildDir/srg/minecraft_srg.jar", "$buildDir/forge-deobf.jar") +
+            sourceSets.main.compileClasspath.filter { !it.name.startsWith('forgeBin') }
+}
+
+def manifestAttributes = [
+        'Manifest-Version'           : '1.0',
+        'Implementation-Title'       : 'LemonClient',
+        'Implementation-Version'     : project.version,
+        'TweakOrder'                 : '0',
+        'MixinConfigs'               : 'mixins.lemonclient.json',
+        'FMLCorePluginContainsFMLMod': 'true',
+        'FMLAT'                      : 'lemonclient_at.cfg',
+        'tweakClass'                 : 'org.spongepowered.asm.launch.MixinTweaker',
+        'ForceLoadAsMod'             : 'true',
+        'FMLCorePlugin'              : 'com.lemonclient.mixin.LemonClientMixinLoader'
+]
+
+jar {
+    manifest { attributes(manifestAttributes) }
+}
+
+shadowJar {
+    archiveName = "lemonclient-${project.version}-clean.jar"
+    manifest { attributes(manifestAttributes) }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'META-INF/maven/**'
+    exclude 'LICENSE', 'LICENSE.txt', 'NOTICE', 'NOTICE.txt'
+}
+
+tasks.reobfJar.enabled = false
+
+build.dependsOn shadowJar
+compileJava.options.compilerArgs << '-Xmaxerrs' << '10000' << '-Xdiags:verbose'
+
+compileJava.options.compilerArgs += [
+        '-AoutRefMapFile=' + file("$buildDir/tmp/refmap-ap.json").absolutePath,
+        '-AreobfSrgFile=' + mcpSrg.absolutePath,
+        '-AdefaultObfuscationEnv=searge'
+]
