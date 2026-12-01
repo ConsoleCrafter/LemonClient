@@ -1,13 +1,12 @@
 # LemonClient 1.12.2 — Cleaned Build (by ConsoleCrafter)
 
-A de-malwared, comment-free, buildable source tree and runnable Forge mod jar for
+A de-malwared, buildable source tree and runnable Forge mod jar for
 **LemonClient 1.12.2**.
 
 * Minecraft: **1.12.2**
 * Forge: **14.23.5.2838**
 * Java: **8** (required)
 * Mod version: **0.0.9**
-* Output jar: `dist/lemonclient-0.0.9-clean.jar`
 
 ---
 
@@ -30,34 +29,24 @@ The build no longer references the removed classes, and the shipped jar contains
 
 Additionally:
 
-* Every comment (`//` and `/* */`) was stripped from all 574 `.java` files.
 * Decompiler artifacts were repaired so the tree compiles (bad imports, broken
   ternaries, missing initialisers, malformed switch fragments, missing `default`
   interface methods, raw-type generics, and similar).
 * The mixin refmap was rebuilt so mixin targets resolve on a production
   (obfuscated) client, including `@Shadow`/`@Accessor` members that are written in
   SRG names.
-
-* Branding: the mod list entry now lists `ConsoleCrafter` as author and the
-  description reads "Cleaned by ConsoleCrafter"; the game window title ends with
-  `| Cleaned by ConsoleCrafter`.
 * Stability: `MixinRenderLivingBase` no longer injects a constructor body that
   Mixin cannot merge (`Cannot handle FLOAD opcode ... in class initialiser`), and
   the shutdown/crash hooks tolerate a not-yet-initialised module manager.
 
-> Note: this is a client-side utility mod (cheat client). Only run it on servers
-> where such mods are permitted.
-
----
 
 ## 2. Requirements
 
-* A legitimate **Minecraft 1.12.2** installation with the official launcher.
-* **Forge 1.12.2 — 14.23.5.2838** (or a compatible 14.23.5.xxxx build).
+* A legitimate **Minecraft 1.12.2** installation.
+* **Forge 1.12.2 — 14.23.5.2838** (or a newer 14.23.5.xxxx build).
 * **Java 8** (the mod is compiled for Java 8; Java 9+ is not supported by
   Forge 1.12.2).
 
----
 
 ## 3. Installation (players)
 
@@ -110,7 +99,7 @@ deobfuscation, mixin annotation processing, compilation, and shadow packaging.
 ### Project layout
 
 ```
-Neu/Cleaned
+/.../...
 ├── build.gradle                     ForgeGradle + shadow configuration
 ├── gradle/Remap.java                small SRG remapper used by the build
 ├── src/main/java                    all sources (574 files, no comments)
