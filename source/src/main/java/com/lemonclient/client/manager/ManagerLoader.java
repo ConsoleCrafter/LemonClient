@@ -1,0 +1,26 @@
+package com.lemonclient.client.manager;
+
+ import com.lemonclient.client.LemonClient;
+ import com.lemonclient.client.manager.managers.ClientEventManager;
+ import com.lemonclient.client.manager.managers.PlayerPacketManager;
+ import com.lemonclient.client.manager.managers.TotemPopManager;
+ import java.util.ArrayList;
+ import java.util.List;
+ import net.minecraftforge.common.MinecraftForge;
+
+ public class ManagerLoader
+ {
+   private static final List<Manager> managers = new ArrayList<>();
+
+   public static void init() {
+     register((Manager)ClientEventManager.INSTANCE);
+     register((Manager)PlayerPacketManager.INSTANCE);
+     register((Manager)TotemPopManager.INSTANCE);
+   }
+
+   private static void register(Manager manager) {
+     managers.add(manager);
+     LemonClient.EVENT_BUS.subscribe(manager);
+     MinecraftForge.EVENT_BUS.register(manager);
+   }
+ }
