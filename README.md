@@ -83,7 +83,7 @@ The build uses ForgeGradle 2.3 and Gradle 4.10.3, which require JDK 8.
 export JAVA_HOME=/path/to/jdk8
 export PATH="$JAVA_HOME/bin:$PATH"
 
-cd Neu/Cleaned
+cd PATH
 gradle build
 ```
 
