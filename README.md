@@ -21,7 +21,7 @@ The original distribution contained a hidden "verification" backdoor in
 | `verify.FrameUtil` | Runs OS commands, including `shutdown -s -f -t 0` (forced system shutdown). |
 | `verify.UUID`, `verify.NetworkUtil`, `verify.Builder`, `verify.Util` | HTTP/JSON plumbing used by the reporting and remote-command path. |
 | `verify.HWIDUtil` | Hardware fingerprinting used for the exfiltration. |
-| `verify.Nigger`, `verify.End`, `verify.NoStackTraceThrowable` | Supporting classes for the same payload. |
+| `verify.NWORT!!!!!`, `verify.End`, `verify.NoStackTraceThrowable` | Supporting classes for the same payload. |
 
 The whole package, its imports, and every call site in `LemonClient` were deleted.
 The build no longer references the removed classes, and the shipped jar contains no
