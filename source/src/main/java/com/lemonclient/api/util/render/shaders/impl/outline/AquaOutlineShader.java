@@ -1,0 +1,101 @@
+package com.lemonclient.api.util.render.shaders.impl.outline;
+
+ import com.lemonclient.api.util.render.shaders.FramebufferShader;
+ import java.awt.Color;
+ import java.util.HashMap;
+ import java.util.function.Predicate;
+ import net.minecraft.client.gui.ScaledResolution;
+ import net.minecraft.client.renderer.GlStateManager;
+ import net.minecraft.client.renderer.RenderHelper;
+ import org.lwjgl.opengl.GL11;
+ import org.lwjgl.opengl.GL20;
+
+ public final class AquaOutlineShader
+   extends FramebufferShader
+ {
+   public float time = 0.0F;
+
+   public AquaOutlineShader() {
+     super("aquaOutline.frag");
+   }
+
+   public void setupUniforms() {
+     setupUniform("texture");
+     setupUniform("texelSize");
+     setupUniform("divider");
+     setupUniform("radius");
+     setupUniform("maxSample");
+     setupUniform("alpha0");
+     setupUniform("resolution");
+     setupUniform("time");
+     setupUniform("rgba");
+     setupUniform("lines");
+     setupUniform("tau");
+   }
+
+   public void updateUniforms(Color color, float radius, float quality, boolean gradientAlpha, int alphaOutline, float duplicate, int lines, double tau) {
+     GL20.glUniform1i(getUniform("texture"), 0);
+     GL20.glUniform2f(getUniform("texelSize"), 1.0F / this.mc.field_71443_c * radius * quality, 1.0F / this.mc.field_71440_d * radius * quality);
+     GL20.glUniform1f(getUniform("divider"), 140.0F);
+     GL20.glUniform1f(getUniform("radius"), radius);
+     GL20.glUniform1f(getUniform("maxSample"), 10.0F);
+     GL20.glUniform1f(getUniform("alpha0"), gradientAlpha ? -1.0F : (alphaOutline / 255.0F));
+     GL20.glUniform2f(getUniform("resolution"), (new ScaledResolution(this.mc)).func_78326_a() / duplicate, (new ScaledResolution(this.mc)).func_78328_b() / duplicate);
+     GL20.glUniform1f(getUniform("time"), this.time);
+     GL20.glUniform4f(getUniform("rgba"), color.getRed() / 255.0F, color.getGreen() / 255.0F, color.getBlue() / 255.0F, color.getAlpha() / 255.0F);
+     GL20.glUniform1i(getUniform("lines"), lines);
+     GL20.glUniform1f(getUniform("tau"), (float)tau);
+   }
+
+   public void stopDraw(Color color, float radius, float quality, boolean gradientAlpha, int alphaOutline, float duplicate, int lines, double tau) {
+     this.mc.field_71474_y.field_181151_V = this.entityShadows;
+     this.framebuffer.func_147609_e();
+     GL11.glEnable(3042);
+     GL11.glBlendFunc(770, 771);
+     this.mc.func_147110_a().func_147610_a(true);
+     this.mc.field_71460_t.func_175072_h();
+     RenderHelper.func_74518_a();
+     startShader(color, radius, quality, gradientAlpha, alphaOutline, duplicate, lines, tau);
+     this.mc.field_71460_t.func_78478_c();
+     drawFramebuffer(this.framebuffer);
+     stopShader();
+     this.mc.field_71460_t.func_175072_h();
+     GlStateManager.func_179121_F();
+     GlStateManager.func_179099_b();
+   }
+
+   public void stopDraw(Color color, float radius, float quality, boolean gradientAlpha, int alphaOutline, float duplicate, int lines, double tau, Predicate<Boolean> fill) {
+     this.mc.field_71474_y.field_181151_V = this.entityShadows;
+     this.framebuffer.func_147609_e();
+     GL11.glEnable(3042);
+     GL11.glBlendFunc(770, 771);
+     this.mc.func_147110_a().func_147610_a(true);
+     this.mc.field_71460_t.func_175072_h();
+     RenderHelper.func_74518_a();
+     startShader(color, radius, quality, gradientAlpha, alphaOutline, duplicate, lines, tau);
+     drawFramebuffer(this.framebuffer);
+     fill.test(Boolean.valueOf(false));
+     drawFramebuffer(this.framebuffer);
+     this.mc.field_71460_t.func_78478_c();
+     stopShader();
+     this.mc.field_71460_t.func_175072_h();
+     GlStateManager.func_179121_F();
+     GlStateManager.func_179099_b();
+   }
+
+   public void startShader(Color color, float radius, float quality, boolean gradientAlpha, int alphaOutline, float duplicate, int lines, double tau) {
+     GL11.glPushMatrix();
+     GL20.glUseProgram(this.program);
+     if (this.uniformsMap == null) {
+       this.uniformsMap = new HashMap<>();
+       setupUniforms();
+     }
+     updateUniforms(color, radius, quality, gradientAlpha, alphaOutline, duplicate, lines, tau);
+   }
+
+   public static final AquaOutlineShader INSTANCE = new AquaOutlineShader();
+
+   public void update(double speed) {
+     this.time = (float)(this.time + speed);
+   }
+ }
